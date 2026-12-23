@@ -202,12 +202,207 @@ function initPromo(){
 function reveal(){var els=document.querySelectorAll('.reveal');if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.12});els.forEach(function(e){io.observe(e)})}
 
 /* Seed a few owner-backend records built from the shop's real published reviews & catalog so the dashboard isn't empty */
+/* Sample clients + repair history for the owner-backend pitch walkthrough.
+   Merges by id/key, so earlier test bookings, leads and customers already in this browser are kept,
+   and new bookings/leads keep appending normally. Runs once per browser (version flag). */
+var SAMPLE_FLAG='ircm_samples_v4';
+var DEV={
+ ip16:{id:'iphone-iphone-16',name:'iPhone 16',cat:'iphone',img:'assets/img/devices/iphone-iphone-16.webp'},
+ ip15pm:{id:'iphone-apple-iphone-15-pro-max',name:'iPhone 15 Pro Max',cat:'iphone',img:'assets/img/devices/iphone-apple-iphone-15-pro-max.webp'},
+ ip14:{id:'iphone-apple-iphone-14',name:'iPhone 14',cat:'iphone',img:'assets/img/devices/iphone-apple-iphone-14.webp'},
+ ip13:{id:'iphone-apple-iphone-13',name:'iPhone 13',cat:'iphone',img:'assets/img/devices/iphone-apple-iphone-13.webp'},
+ ip12:{id:'iphone-apple-iphone-12',name:'iPhone 12',cat:'iphone',img:'assets/img/devices/iphone-apple-iphone-12.webp'},
+ ip11:{id:'iphone-apple-iphone-11',name:'iPhone 11',cat:'iphone',img:'assets/img/devices/iphone-apple-iphone-11.webp'},
+ s24u:{id:'android-phone-samsung-galaxy-s-series-samsung-galaxy-s24-ultra',name:'Samsung Galaxy S24 Ultra',cat:'android',img:'assets/img/devices/android-phone-samsung-galaxy-s-series-samsung-galaxy-s24-ultra.webp'},
+ ipadair4:{id:'tablet-ipad-ipad-air-4',name:'iPad Air 4',cat:'ipad',img:'assets/img/devices/tablet-ipad-ipad-air-4.webp'},
+ mbp14:{id:'computer-macbook-pro-macbook-pro-14-inch-2023',name:'MacBook Pro (14-inch, 2023)',cat:'computer',img:'assets/img/devices/computer-macbook-pro-macbook-pro-14-inch-2023.webp'},
+ ps5:{id:'game-consoles-playstation-playstation-5',name:'Playstation 5',cat:'console',img:'assets/img/devices/game-consoles-playstation-playstation-5.webp'}
+};
+function dayISO(off){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+off);if(d.getDay()===0)d.setDate(d.getDate()+(off<0?-1:1));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dayTs(off,h){var d=new Date(dayISO(off)+'T12:00:00');d.setHours(h||11,0,0,0);return d.getTime()}
+function sItem(dev,lines,assess,notes){
+ var tot=0,unk=0;lines.forEach(function(l){if(l[1]==null)unk++;else tot+=l[1]});
+ return {modelId:dev.id,modelName:dev.name,img:dev.img,cat:dev.cat,repairs:lines.map(function(l){return l[0]}),assess:{},assessSummary:assess||[],notes:notes||'',photo:null,tier:'premium',
+  estimate:{lines:lines.map(function(l){return {name:l[0],price:l[1],label:l[1]==null?'Quote after diagnostic':money(l[1])}}),subtotal:tot,total:tot,unknown:unk,label:tot>0?(unk?'From '+money(tot)+' + quote':money(tot)):'Free quote',discounts:[],turnaround:CAT_TIME[dev.cat],warranty:'30-day warranty',priced:tot>0}};
+}
+function sampleData(){
+ var C=[
+  {key:'3105550142',name:'Maya Chen',phone:'(310) 555-0142',email:'maya.chen@example.com'},
+  {key:'4245550177',name:'Daniel Ruiz',phone:'(424) 555-0177',email:'daniel.ruiz@example.com'},
+  {key:'3105550168',name:'Priya Shah',phone:'(310) 555-0168',email:'priya.shah@example.com'},
+  {key:'4245550135',name:'Jordan Lee',phone:'(424) 555-0135',email:'jordan.lee@example.com'},
+  {key:'3105550191',name:'Chris Nguyen',phone:'(310) 555-0191',email:'chris.nguyen@example.com'},
+  {key:'4245550124',name:'Aisha Patel',phone:'(424) 555-0124',email:'aisha.patel@example.com'}
+ ];
+ var A=[];
+ function ap(id,ci,off,time,status,mode,items,final,tech,createdOff,promo){
+  var c=C[ci],tot=0,unk=0;items.forEach(function(it){tot+=it.estimate.total;unk+=it.estimate.unknown});
+  A.push({id:id,created:dayTs(createdOff==null?off-1:createdOff,19),status:status,name:c.name,phone:c.phone,email:c.email,date:dayISO(off),time:time,mode:mode,location:'West Torrance',items:items,estTotal:tot,estUnknown:unk,promo:promo||null,finalQuote:final==null?null:final,techNotes:tech||'',sample:true});
+ }
+ // Maya Chen
+ ap('SAMPLE-1001',0,-6,'11:00 AM','Completed','walkin',[sItem(DEV.ip16,[['Screen',160]],[['Does it turn on?','Yes, normally'],['Does the touch screen respond?','Yes'],['How does the display look?','Cracked glass, image OK'],['Is the back glass cracked or the frame bent?','No']],'Dropped face-down on tile, cracks across top corner.')],160,'Screen replaced with premium OLED. Touch, Face ID and True Tone tested OK.');
+ ap('SAMPLE-1002',0,-48,'3:30 PM','Completed','dropoff',[sItem(DEV.ip16,[['Battery',110]],[['Does it turn on?','Yes, normally'],['How is the battery holding up?','Drains fast']],'Battery health 78%, dies by mid-afternoon.')],110,'Battery replaced. Health 100% after calibration.');
+ ap('SAMPLE-1011',0,2,'10:30 AM','New','walkin',[sItem(DEV.ip13,[['Screen',125]],[['Does it turn on?','Yes, normally'],['Does the touch screen respond?','Partly / ghost touches'],['How does the display look?','Cracked glass, image OK'],['Is the back glass cracked or the frame bent?','No']],'Kid\'s iPhone 13, ghost touches after a drop.')],null,'',-1,'WELCOME10');
+ // Daniel Ruiz
+ ap('SAMPLE-1003',1,-12,'12:00 PM','Completed','dropoff',[sItem(DEV.ip15pm,[['Battery',135],['Back Glass',155]],[['Does it turn on?','Sometimes'],['Is the back glass cracked or the frame bent?','Back glass cracked'],['How is the battery holding up?','Drains fast'],['Does it charge normally?','Yes']],'Back glass shattered, phone gets warm while charging.')],290,'Battery and back glass replaced. Laser back-glass removal, frame cleaned, sealed.');
+ ap('SAMPLE-1004',1,-95,'4:00 PM','Completed','walkin',[sItem(DEV.ip12,[['Screen',110]],[['Does it turn on?','Yes, normally'],['Does the touch screen respond?','Yes'],['How does the display look?','Lines, black spots, or bleeding']],'Wife\'s old iPhone 12, black spot spreading.')],110,'Screen replaced. Display and touch tested OK.');
+ // Priya Shah
+ ap('SAMPLE-1005',2,-3,'3:30 PM','Completed','walkin',[sItem(DEV.s24u,[['Screen',325]],[['Does it turn on?','Yes, normally'],['Does the touch screen respond?','Partly / ghost touches'],['How does the display look?','Lines, black spots, or bleeding'],['Is the back glass cracked or the frame bent?','No']],'Green line down the display after a fall.')],325,'Screen assembly replaced. S Pen, fingerprint and display tested OK.');
+ ap('SAMPLE-1012',2,1,'11:30 AM','Confirmed','dropoff',[sItem(DEV.s24u,[['Back Glass',90]],[['Does it turn on?','Yes, normally'],['Is the back glass cracked or the frame bent?','Back glass cracked']],'Back glass cracked near camera, bringing it in after the screen repair.')],null,'',-2);
+ // Jordan Lee
+ ap('SAMPLE-1006',3,-20,'10:00 AM','Completed','dropoff',[sItem(DEV.ipadair4,[['Charging Port',170]],[['Does it turn on?','Yes, normally'],['Does it charge normally?','Only at an angle / loose']],'Cable only charges when held at an angle.')],170,'Charging port replaced, lint removed. Charges normally with USB-C.');
+ ap('SAMPLE-1013',3,0,'4:30 PM','In progress','walkin',[sItem(DEV.ip14,[['Battery',100]],[['Does it turn on?','Sometimes'],['How is the battery holding up?','Swollen or shuts off'],['Does it charge normally?','Yes']],'Screen lifting slightly at the edge, shuts off at 30%.')],null,'Swollen battery confirmed. Replacement in progress.',0);
+ // Chris Nguyen
+ ap('SAMPLE-1007',4,-9,'12:30 PM','Completed','dropoff',[sItem(DEV.mbp14,[['Battery',null]],[['Does it turn on?','Yes, normally'],['How is the battery holding up?','Drains fast']],'Service recommended, lasts about 2 hours.')],189,'Battery replaced, battery health reset, keyboard and trackpad checked.');
+ ap('SAMPLE-1014',4,4,'3:30 PM','Confirmed','dropoff',[sItem(DEV.mbp14,[['Screen',null]],[['Does it turn on?','Yes, normally'],['How does the display look?','Lines, black spots, or bleeding']],'Hairline crack and lines on the left side of the display.')],null,'',-1);
+ // Aisha Patel
+ ap('SAMPLE-1008',5,-15,'5:00 PM','Completed','dropoff',[sItem(DEV.ps5,[['HDMI',null]],[['Does it turn on?','Yes, normally']],'No signal on TV, HDMI port pins bent.')],120,'HDMI port replaced and reflowed. 4K output tested on TV.');
+ ap('SAMPLE-1009',5,-60,'11:00 AM','Completed','walkin',[sItem(DEV.ip11,[['Screen',80]],[['Does it turn on?','Yes, normally'],['Does the touch screen respond?','No'],['How does the display look?','Cracked glass, image OK']],'Touch stopped working after the crack.')],80,'Screen replaced. Touch tested OK.');
+ A.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+ return {customers:C,appts:A};
+}
+function seedSamples(){
+ if(get(SAMPLE_FLAG,false))return;
+ try{
+  var sd=sampleData();
+  var ap=get(K.appts,[]); if(!Array.isArray(ap))ap=[];
+  var ids={}; ap.forEach(function(a){if(a&&a.id)ids[a.id]=1});
+  sd.appts.forEach(function(a){if(!ids[a.id])ap.push(a)});
+  set(K.appts,ap);
+  var cu=get(K.customers,[]); if(!Array.isArray(cu))cu=[];
+  var keys={}; cu.forEach(function(c){if(c&&c.key)keys[c.key]=1});
+  sd.customers.forEach(function(c){
+   if(keys[c.key])return;
+   var mine=sd.appts.filter(function(a){return (a.phone.replace(/\D/g,''))===c.key});
+   var ts=mine.map(function(a){return new Date(a.date+'T12:00:00').getTime()});
+   cu.push({key:c.key,name:c.name,phone:c.phone,email:c.email,visits:mine.length,first:Math.min.apply(null,ts),last:Math.max.apply(null,ts),source:'Sample client',sample:true});
+  });
+  set(K.customers,cu);
+  set(SAMPLE_FLAG,true);
+ }catch(e){}
+}
+
 function seed(){
  if(get(K.seeded,false))return;
  set(K.seeded,true);
 }
+seedSamples();
 
-window.IR={K:K,get:get,set:set,esc:esc,money:money,uid:uid,url:url,img:img,BIZ:BIZ,REVIEWS:REVIEWS,QUESTIONS:QUESTIONS,CAT_TIME:CAT_TIME,CAT_TURN:CAT_TURN,loadCatalog:loadCatalog,model:model,catLabel:catLabel,estimate:estimate,priceLabel:priceLabel,repairPrice:repairPrice,repairIcon:repairIcon,bag:bag,saveBag:saveBag,openBag:openBag,closeBag:closeBag,toast:toast,pricing:pricing,promo:promo,settings:settings,DEFAULT_PROMO:DEFAULT_PROMO,lockBody:lockBody,unlockBody:unlockBody,ICONS:ICONS,openPromo:openPromo};
-function boot(){renderChrome();reveal();initPromo();seed()}
+
+/* ---------- Site analytics + partial leads (unfinished bookings) ---------- */
+var AK='ircm_analytics_v1', PK='ircm_partials_v1', ANALYTICS_SEED='ircm_analytics_seed_v4';
+var SRC_LIST=['Google Maps / Local Search','Direct','Instagram / Facebook','Referral'];
+function isoOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function todayISO(){return isoOf(new Date())}
+function seedAnalytics(){
+ if(get(ANALYTICS_SEED,false))return;
+ var a=get(AK,null)||{days:{},devices:{},sources:{}};
+ a.days=a.days||{};a.devices=a.devices||{};a.sources=a.sources||{};
+ var vis=[38,44,41,52,47,55,36,42,49,58,53,46,61,57,50,44,63,59,55,48,66,62,54,58,64,60,57,69,65,61];
+ var bk=[1,2,1,3,2,2,1,1,3,2,3,1,2,3,2,1,3,2,4,2,3,2,2,3,3,2,3,4,3,2];
+ var sa=[9,11,10,14,12,13,8,10,13,15,14,11,16,15,12,11,17,15,14,12,18,16,13,15,17,15,14,18,17,16];
+ for(var i=29;i>=0;i--){
+  var d=new Date();d.setDate(d.getDate()-i);var k=isoOf(d),x=a.days[k]||{v:0,b:0,s:0};
+  x.v=(x.v||0)+vis[29-i];x.b=(x.b||0)+bk[29-i];x.s=(x.s||0)+sa[29-i];a.days[k]=x;
+ }
+ var devs=[['iPhone 16 · Screen',142],['iPhone 15 Pro Max · Back Glass',118],['Samsung Galaxy S24 Ultra · Screen',96],['iPhone 14 · Battery',81],['iPad Air 4 · Charging Port',57],['iPhone 13 · Screen',52],['MacBook Pro · Battery',34],['Playstation 5 · HDMI',21]];
+ devs.forEach(function(p){a.devices[p[0]]=(a.devices[p[0]]||0)+p[1]});
+ var src=[['Google Maps / Local Search',742],['Direct',388],['Instagram / Facebook',291],['Referral',164]];
+ src.forEach(function(p){a.sources[p[0]]=(a.sources[p[0]]||0)+p[1]});
+ a.sample=true;
+ set(AK,a);set(ANALYTICS_SEED,true);
+}
+function detectSource(){
+ var q=(location.search||'').toLowerCase(), ref=(document.referrer||'').toLowerCase();
+ if(/utm_source=(google|maps|gmb)|gclid=/.test(q)||/google\.|maps\.app|goo\.gl/.test(ref))return 'Google Maps / Local Search';
+ if(/utm_source=(instagram|facebook|fb|ig)|fbclid=/.test(q)||/instagram\.|facebook\.|fb\.com|fb\.me/.test(ref))return 'Instagram / Facebook';
+ if(!ref)return 'Direct';
+ try{if(new URL(document.referrer).host===location.host)return null}catch(e){}
+ return 'Referral';
+}
+function bump(kind,label){
+ try{
+  var a=get(AK,null)||{days:{},devices:{},sources:{}};a.days=a.days||{};a.devices=a.devices||{};a.sources=a.sources||{};
+  var k=todayISO(),x=a.days[k]||{v:0,b:0,s:0};
+  if(kind==='visit'){x.v=(x.v||0)+1;var s=detectSource();if(s)a.sources[s]=(a.sources[s]||0)+1}
+  if(kind==='assessment')x.s=(x.s||0)+1;
+  if(kind==='booking')x.b=(x.b||0)+1;
+  if(kind==='device'&&label)a.devices[label]=(a.devices[label]||0)+1;
+  a.days[k]=x;set(AK,a);
+ }catch(e){}
+}
+function trackPage(){
+ var pg=document.body&&document.body.getAttribute('data-page');if(!pg)return;
+ try{ if(!sessionStorage.getItem('ircm_visit_session')){sessionStorage.setItem('ircm_visit_session','1');bump('visit')} }catch(e){bump('visit')}
+}
+function trackDeviceView(m){
+ if(!m)return;
+ bump('device',m.name);
+ var sid='ircm_partial_dev_'+m.id;
+ // a device page view that never gets an assessment is not a partial lead; assessment start creates it
+}
+function partialSessionId(prefix){
+ var id=null;try{id=sessionStorage.getItem('ircm_partial_sid')}catch(e){}
+ if(!id){id=uid(prefix||'PART');try{sessionStorage.setItem('ircm_partial_sid',id)}catch(e){}}
+ return id;
+}
+function savePartial(p){
+ try{
+  var L=get(PK,[]);if(!Array.isArray(L))L=[];
+  var i=-1;L.forEach(function(x,j){if(x.id===p.id)i=j});
+  if(i>=0){ if(L[i].status==='Recovered')return; p.status=L[i].status||'New'; p.created=L[i].created||Date.now(); L[i]=Object.assign({},L[i],p); }
+  else { p.created=Date.now(); p.status=p.status||'New'; L.unshift(p); }
+  p.updated=Date.now();
+  set(PK,L.slice(0,200));
+ }catch(e){}
+}
+function markPartialsRecovered(info){
+ try{
+  var L=get(PK,[]);var sid=null;try{sid=sessionStorage.getItem('ircm_partial_sid')}catch(e){}
+  var ph=((info&&info.phone)||'').replace(/\D/g,'');
+  L.forEach(function(x){ if((sid&&x.sid===sid)||(ph&&(x.phone||'').replace(/\D/g,'')===ph)){x.status='Recovered';x.recoveredAt=Date.now()} });
+  set(PK,L);
+ }catch(e){}
+}
+
+window.IR={AK:AK,PK:PK,bump:bump,trackDeviceView:trackDeviceView,partialSessionId:partialSessionId,savePartial:savePartial,markPartialsRecovered:markPartialsRecovered,PK:PK,K:K,get:get,set:set,esc:esc,money:money,uid:uid,url:url,img:img,BIZ:BIZ,REVIEWS:REVIEWS,QUESTIONS:QUESTIONS,CAT_TIME:CAT_TIME,CAT_TURN:CAT_TURN,loadCatalog:loadCatalog,model:model,catLabel:catLabel,estimate:estimate,priceLabel:priceLabel,repairPrice:repairPrice,repairIcon:repairIcon,bag:bag,saveBag:saveBag,openBag:openBag,closeBag:closeBag,toast:toast,pricing:pricing,promo:promo,settings:settings,DEFAULT_PROMO:DEFAULT_PROMO,lockBody:lockBody,unlockBody:unlockBody,ICONS:ICONS,openPromo:openPromo};
+/* Sample leads (popup signups, quote requests, trade-in inquiries) + sample partial leads (unfinished bookings). Merge by id. */
+var LEADS_SEED='ircm_leads_seed_v4', PARTIAL_SEED='ircm_partials_seed_v4';
+function hrsAgo(h){return Date.now()-Math.round(h*3600000)}
+function seedLeadsPartials(){
+ try{
+  if(!get(LEADS_SEED,false)){
+   var L=get(K.leads,[]); if(!Array.isArray(L))L=[];
+   var ids={}; L.forEach(function(l){if(l&&l.id)ids[l.id]=1});
+   var S=[
+    {id:'SAMPLE-L1',type:'popup',name:'',email:'olivia.grant@example.com',phone:'',source:'Front page 10% off popup',code:'WELCOME10',interest:'10% off first repair',message:'',t:hrsAgo(2),status:'New'},
+    {id:'SAMPLE-L2',type:'quote',name:'Marcus Hill',email:'marcus.hill@example.com',phone:'(310) 555-0186',source:'Quick quote request',code:'',interest:'iPhone 15 · Charging Port',message:'Phone only charges with the cable wiggled. How much and how long?',t:hrsAgo(5),status:'New'},
+    {id:'SAMPLE-L3',type:'tradein',name:'Sofia Ramirez',email:'sofia.ramirez@example.com',phone:'(424) 555-0159',source:'Device buyback / trade-in',code:'',interest:'Sell iPhone 12 128GB',message:'Good condition, small scratch on back. Looking to sell or trade toward an iPhone 15.',t:hrsAgo(20),status:'Contacted'},
+    {id:'SAMPLE-L4',type:'popup',name:'',email:'kevin.wu@example.com',phone:'',source:'Front page 10% off popup',code:'WELCOME10',interest:'10% off first repair',message:'',t:hrsAgo(30),status:'Booked'},
+    {id:'SAMPLE-L5',type:'quote',name:'Hannah Brooks',email:'hannah.brooks@example.com',phone:'(310) 555-0113',source:'Quick quote request',code:'',interest:'iPad Air 5 · Screen',message:'Cracked screen on my daughter\'s iPad. Can you do it same day?',t:hrsAgo(50),status:'New'}
+   ];
+   S.forEach(function(l){l.sample=true;if(!ids[l.id])L.push(l)});
+   L.sort(function(a,b){return (b.t||0)-(a.t||0)});
+   set(K.leads,L); set(LEADS_SEED,true);
+  }
+  if(!get(PARTIAL_SEED,false)){
+   var P=get(PK,[]); if(!Array.isArray(P))P=[];
+   var pids={}; P.forEach(function(p){if(p&&p.id)pids[p.id]=1});
+   function pi(dev,lines,assess,notes){return sItem(dev,lines,assess,notes)}
+   var SP=[
+    {id:'SAMPLE-P1',name:'Tyler Brooks',phone:'(310) 555-0147',email:'tyler.brooks@example.com',page:'Booking form',step:'Details (step 6 of 6)',item:pi(DEV.ip16,[['Screen',160]],[['Does it turn on?','Yes, normally'],['Does the touch screen respond?','Yes'],['How does the display look?','Cracked glass, image OK']],'Cracked after dropping it in the parking lot.'),date:dayISO(2),time:'11:00 AM',t:hrsAgo(1)},
+    {id:'SAMPLE-P2',name:'',phone:'',email:'',page:'Self-Assessment',step:'Self-Assessment on device page',item:pi(DEV.ip15pm,[['Back Glass',155]],[['Is the back glass cracked or the frame bent?','Back glass cracked']],'Back glass cracked, camera lenses OK.'),t:hrsAgo(3)},
+    {id:'SAMPLE-P3',name:'Nina Alvarez',phone:'(424) 555-0102',email:'',page:'Booking form',step:'Time (step 5 of 6)',item:pi(DEV.s24u,[['Screen',325]],[['Does the touch screen respond?','Partly / ghost touches'],['How does the display look?','Lines, black spots, or bleeding']],'Green line on the screen.'),date:dayISO(3),t:hrsAgo(8)},
+    {id:'SAMPLE-P4',name:'',phone:'',email:'grace.kim@example.com',page:'Booking form',step:'Visit type (step 4 of 6)',item:pi(DEV.ipadair4,[['Charging Port',170]],[['Does it charge normally?','Won’t charge']],'Won\'t charge at all.'),t:hrsAgo(22)},
+    {id:'SAMPLE-P5',name:'Ben Carter',phone:'(310) 555-0175',email:'ben.carter@example.com',page:'Booking form',step:'Details (step 6 of 6)',item:pi(DEV.ps5,[['HDMI',null]],[['Does it turn on?','Yes, normally']],'No picture on TV, port looks bent.'),date:dayISO(1),time:'4:00 PM',t:hrsAgo(28)}
+   ];
+   SP.forEach(function(p){p.sample=true;p.status='New';p.created=p.t;p.updated=p.t;p.estTotal=p.item.estimate.total;p.estUnknown=p.item.estimate.unknown;if(!pids[p.id])P.push(p)});
+   P.sort(function(a,b){return (b.updated||0)-(a.updated||0)});
+   set(PK,P); set(PARTIAL_SEED,true);
+  }
+ }catch(e){}
+}
+
+function boot(){renderChrome();reveal();initPromo();seed();seedAnalytics();seedLeadsPartials();trackPage()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

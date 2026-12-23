@@ -18,7 +18,7 @@
  </div>
 </main>
 <footer id="siteFooter"></footer>
-<script src="../assets/core.js" data-root="../"></script>
+<script src="../assets/core.js?v=4" data-root="../"></script>
 <script>
 (function(){
 var qs=new URLSearchParams(location.search);
@@ -123,6 +123,7 @@ IR.loadCatalog().then(function(c){
   var ex=cust.filter(function(x){return x.key===key})[0];
   if(ex){ex.visits=(ex.visits||1)+1;ex.last=Date.now();ex.name=s.name;ex.email=s.email||ex.email}else cust.unshift({key:key,name:s.name,phone:s.phone,email:s.email,visits:1,first:Date.now(),last:Date.now(),source:'Online booking'});
   IR.set(IR.K.customers,cust);
+  IR.bump('booking');IR.markPartialsRecovered({phone:s.phone});
   if(s.fromBag)IR.saveBag([]);
   showConfirm(a);
  }
@@ -144,6 +145,21 @@ IR.loadCatalog().then(function(c){
   window.scrollTo(0,0);
  }
  var mid=qs.get('m');if(mid&&IR.model(mid)&&!bag.length){s.modelId=mid;s.cat=IR.model(mid).cat;s.step=2}
+ /* Partial-lead capture: log unfinished bookings (device, repairs, self-assessment, contact typed, step) so the owner can follow up. */
+ function logPartial(){
+  try{
+   var started=s.fromBag||s.step>=2||s.modelId||s.name||s.phone||s.email; if(!started)return;
+   var its=itemsForSummary().map(function(it){return {modelId:it.modelId,modelName:it.modelName,img:it.img,cat:it.cat,repairs:it.repairs,assessSummary:it.assessSummary||[],notes:it.notes||'',tier:it.tier||'premium',estimate:it.estimate}});
+   if(!its.length){var m=curModel();if(m)its=[{modelId:m.id,modelName:m.name,img:m.img,cat:m.cat,repairs:s.sel.slice(),assessSummary:assessSummaryFor(m),notes:s.notes||'',tier:s.tier||'premium',estimate:IR.estimate(m,s.sel,s.assess,s.tier)}]}
+   else if(!s.fromBag&&its[0]){its[0].assessSummary=assessSummaryFor(curModel()||{repairs:[]}).length?assessSummaryFor(curModel()):its[0].assessSummary}
+   var tot=0,unk=0;its.forEach(function(it){tot+=(it.estimate&&it.estimate.total)||0;unk+=(it.estimate&&it.estimate.unknown)||0});
+   var sid=IR.partialSessionId('PART');
+   IR.savePartial({id:sid,sid:sid,page:'Booking form',step:(STEPS[s.step]||'')+' (step '+(s.step+1)+' of '+STEPS.length+')',name:(s.name||'').trim(),phone:(s.phone||'').trim(),email:(s.email||'').trim(),items:its,item:its[0]||null,date:s.date,time:s.time,mode:s.mode,estTotal:tot,estUnknown:unk});
+  }catch(e){}
+ }
+ var _render=render; render=function(){_render();logPartial()};
+ document.getElementById('stepPanel').addEventListener('input',function(){setTimeout(logPartial,0)});
+ window.addEventListener('pagehide',logPartial);
  render();
 });
 })();
