@@ -1,5 +1,8 @@
 :root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--sub:#6e6e73;--muted:#86868b;--line:#e5e5ea;--blue:#0071e3;--green:#248a3d;--red:#d7262e;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
+/* iOS Safari fix: author display rules (e.g. .login{display:grid}) otherwise override the hidden attribute, leaving the sign-in screen stacked above the backend after Sign In. */
+[hidden]{display:none!important}
+.login[hidden],#shell[hidden],#sideBackdrop[hidden]{display:none!important;pointer-events:none!important}
 body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button,a,input,select,textarea,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer}
