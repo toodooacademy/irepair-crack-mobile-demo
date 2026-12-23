@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Repairs &amp; Pricing · iRepair Crack Mobile</title>
+<meta name="description" content="Find your device, see repair prices, and run a quick self-assessment.">
+<link rel="icon" href="../assets/img/logo-180.png">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="repairs">
+<header id="siteHeader"></header>
+<main class="wrap">
+ <div class="page-h"><h1>Repairs &amp; Pricing</h1><p>Pick your device to see prices and start a self-assessment.</p></div>
+ <div class="tools"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Search model, e.g. iPhone 14, Galaxy S23, iPad Air" aria-label="Search devices"></div></div>
+ <div class="chips" id="catChips" role="tablist" aria-label="Device categories"></div>
+ <div class="chips sub" id="brandChips" aria-label="Brands"></div>
+ <div class="count" id="count"></div>
+ <div class="mgrid" id="grid"></div>
+</main>
+<footer id="siteFooter"></footer>
+<script src="../assets/core.js" data-root="../"></script>
+<script>
+(function(){
+var qs=new URLSearchParams(location.search);
+var state={cat:qs.get('cat')||'all',brand:'all',q:qs.get('q')||''};
+IR.loadCatalog().then(function(c){
+ document.getElementById('q').value=state.q;
+ var cats=document.getElementById('catChips');
+ function renderCats(){cats.innerHTML='<button class="chip'+(state.cat==='all'?' on':'')+'" data-cat="all">All devices</button>'+c.categories.map(function(k){return '<button class="chip'+(state.cat===k.id?' on':'')+'" data-cat="'+k.id+'">'+IR.esc(k.label)+'</button>'}).join('')}
+ function brands(){
+  var bc=document.getElementById('brandChips');
+  var ms=c.models.filter(function(m){return state.cat==='all'||m.cat===state.cat});
+  var set=[];ms.forEach(function(m){var b=m.cat==='android'||m.cat==='computer'||m.cat==='console'?m.brand:'';if(b&&set.indexOf(b)<0)set.push(b)});
+  if(set.length<2){bc.innerHTML='';state.brand='all';return}
+  if(set.indexOf(state.brand)<0)state.brand='all';
+  bc.innerHTML='<button class="chip'+(state.brand==='all'?' on':'')+'" data-brand="all">All</button>'+set.map(function(b){return '<button class="chip'+(state.brand===b?' on':'')+'" data-brand="'+IR.esc(b)+'">'+IR.esc(b)+'</button>'}).join('');
+ }
+ function render(){
+  var q=state.q.trim().toLowerCase();
+  var ms=c.models.filter(function(m){
+   if(state.cat!=='all'&&m.cat!==state.cat)return false;
+   if(state.brand!=='all'&&m.brand!==state.brand)return false;
+   if(q){var hay=(m.name+' '+m.brand+' '+m.series+' '+IR.catLabel(m.cat)).toLowerCase();if(!q.split(/\s+/).every(function(w){return hay.indexOf(w)>=0}))return false}
+   return true});
+  document.getElementById('count').textContent=ms.length+' device'+(ms.length===1?'':'s');
+  document.getElementById('grid').innerHTML=ms.length?ms.map(function(m){return '<a class="mcard" href="device/?m='+encodeURIComponent(m.id)+'"><div class="im"><img src="'+IR.img(m.img)+'" alt="'+IR.esc(m.name)+'" loading="lazy"></div><b>'+IR.esc(m.name)+'</b><div class="pr">'+IR.priceLabel(m)+'</div><span class="go">Check price ›</span></a>'}).join(''):'<div class="empty" style="grid-column:1/-1">No devices match. Try another search or call <a href="tel:+14242477344">(424) 247-7344</a>.</div>';
+ }
+ renderCats();brands();render();
+ cats.addEventListener('click',function(e){var b=e.target.closest('[data-cat]');if(!b)return;state.cat=b.getAttribute('data-cat');state.brand='all';renderCats();brands();render();history.replaceState(null,'',state.cat==='all'?'./':'?cat='+state.cat)});
+ document.getElementById('brandChips').addEventListener('click',function(e){var b=e.target.closest('[data-brand]');if(!b)return;state.brand=b.getAttribute('data-brand');brands();render()});
+ document.getElementById('q').addEventListener('input',function(){state.q=this.value;render()});
+});
+})();
+</script>
+<script src="../assets/top-credit.js"></script>
+</body>
+</html>

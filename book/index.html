@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Book a Repair · iRepair Crack Mobile</title>
+<meta name="description" content="Book a repair appointment at iRepair Crack Mobile in Torrance.">
+<link rel="icon" href="../assets/img/logo-180.png">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-page="book">
+<header id="siteHeader"></header>
+<main class="wrap" id="app">
+ <div class="page-h"><h1>Book a Repair</h1><p>Reserve a time at our Torrance shop. $0 due today.</p></div>
+ <div class="bk">
+  <div class="panel" id="stepPanel" style="margin:0"></div>
+  <aside class="summary" id="summary"></aside>
+ </div>
+</main>
+<footer id="siteFooter"></footer>
+<script src="../assets/core.js" data-root="../"></script>
+<script>
+(function(){
+var qs=new URLSearchParams(location.search);
+IR.loadCatalog().then(function(c){
+ var bag=IR.bag();
+ var s={step:0,items:[],modelId:null,cat:'iphone',brand:'all',sel:[],assess:{},assessSummary:[],notes:'',photo:null,tier:'premium',fromBag:false,mode:'dropoff',date:null,time:null,name:'',phone:'',email:'',mq:'',mbrand:'all'};
+ if(bag.length){s.items=bag;s.fromBag=true;s.step=2}
+ var STEPS=['Device','Model','Repairs','Visit','Time','Details'];
+ function curModel(){return s.modelId?IR.model(s.modelId):null}
+ function itemsForSummary(){
+  if(s.items.length)return s.items;
+  var m=curModel();if(!m)return [];
+  return [{modelId:m.id,modelName:m.name,img:m.img,cat:m.cat,repairs:s.sel,assessSummary:s.assessSummary,notes:s.notes,tier:s.tier,estimate:IR.estimate(m,s.sel,s.assess,s.tier)}];
+ }
+ function assessSummaryFor(m){var out=[];IR.QUESTIONS.forEach(function(q){var v=s.assess[q.id];if(!v)return;var lab='';q.opts.forEach(function(o){if(o[0]===v)lab=o[1]});out.push([q.q,lab])});return out}
+ function fmtDate(iso){var d=new Date(iso+'T12:00:00');return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+ function renderSummary(){
+  var its=itemsForSummary(),tot=0,unk=0;
+  var h='<h3>Your repair</h3>';
+  if(!its.length){h+='<p style="color:var(--sub);margin:0">Choose your device to start.</p>'}
+  its.forEach(function(it){var e=it.estimate||{};tot+=e.total||0;unk+=e.unknown||0;
+   h+='<div class="sum-dev"><img src="'+IR.img(it.img)+'" alt=""><div><b>'+IR.esc(it.modelName)+'</b><span>'+IR.esc((it.repairs||[]).join(', ')||'Repairs not selected yet')+'</span></div></div>';
+   (e.lines||[]).forEach(function(l){h+='<div class="sum-row"><span>'+IR.esc(l.name)+'</span><span>'+IR.esc(l.label)+'</span></div>'});
+   (e.discounts||[]).forEach(function(d){h+='<div class="sum-row" style="color:var(--green)"><span>'+IR.esc(d)+'</span><span></span></div>'});
+   if(it.assessSummary&&it.assessSummary.length)h+='<div class="sa-mini"><b style="font-size:.78rem;color:var(--sub)">SELF-ASSESSMENT</b>'+it.assessSummary.map(function(a){return '<div><span>'+IR.esc(a[0])+'</span><b>'+IR.esc(a[1])+'</b></div>'}).join('')+(it.notes?'<div><span>Notes</span><b>'+IR.esc(it.notes)+'</b></div>':'')+'</div>';
+  });
+  if(s.date)h+='<div class="sum-row" style="margin-top:8px"><span>When</span><span>'+fmtDate(s.date)+(s.time?' · '+s.time:'')+'</span></div>';
+  h+='<div class="sum-row"><span>Visit</span><span>'+(s.mode==='walkin'?'Walk-in':'Drop-off')+' · Torrance</span></div>';
+  if(its.length)h+='<div class="sum-total"><span>Estimated</span><b>'+(tot>0?IR.money(tot)+(unk?' + quote':''):(its[0].repairs&&its[0].repairs.length?'Free quote':'—'))+'</b></div><p style="margin:4px 0 0;color:var(--sub);font-size:.82rem">$0 due today · pay after in-person inspection</p>';
+  document.getElementById('summary').innerHTML=h;
+ }
+ function prog(){return '<div class="prog">'+STEPS.map(function(_,i){return '<i class="'+(i<=s.step?'on':'')+'"></i>'}).join('')+'</div>'}
+ function nav(nextLabel,canNext,backOk){return '<div class="bk-nav">'+(backOk!==false&&(s.step>0)&&!(s.fromBag&&s.step===2)?'<button class="btn btn-s" id="backBtn">Back</button>':'<span></span>')+(nextLabel?'<button class="btn btn-p" id="nextBtn"'+(canNext?'':' disabled')+'>'+nextLabel+'</button>':'')+'</div><div class="err" id="bkErr"></div>'}
+ function render(){
+  var p=document.getElementById('stepPanel'),h=prog();
+  if(s.step===0){
+   h+='<div class="bk-step"><h2>What device needs repair?</h2><p class="hint">Choose a category.</p><div class="pick-grid">'+c.categories.map(function(k){return '<button class="pick'+(s.cat===k.id?' on':'')+'" data-cat="'+k.id+'"><img src="'+IR.img(k.img)+'" alt=""><b>'+IR.esc(k.label)+'</b></button>'}).join('')+'</div>'+nav('Continue',!!s.cat)+'</div>';
+  } else if(s.step===1){
+   var ms=c.models.filter(function(m){return m.cat===s.cat});
+   var brands=[];ms.forEach(function(m){if(['android','computer','console'].indexOf(m.cat)>=0&&brands.indexOf(m.brand)<0)brands.push(m.brand)});
+   var q=s.mq.toLowerCase();
+   var list=ms.filter(function(m){return (s.mbrand==='all'||m.brand===s.mbrand)&&(!q||(m.name+' '+m.brand+' '+m.series).toLowerCase().indexOf(q)>=0)});
+   h+='<div class="bk-step"><h2>Which model?</h2><p class="hint">'+IR.esc(IR.catLabel(s.cat))+'</p><div class="search" style="margin-bottom:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="mq" type="search" placeholder="Search models" value="'+IR.esc(s.mq)+'"></div>'+
+    (brands.length>1?'<div class="chips sub"><button class="chip'+(s.mbrand==='all'?' on':'')+'" data-mbrand="all">All</button>'+brands.map(function(b){return '<button class="chip'+(s.mbrand===b?' on':'')+'" data-mbrand="'+IR.esc(b)+'">'+IR.esc(b)+'</button>'}).join('')+'</div>':'')+
+    '<div class="model-list">'+list.map(function(m){return '<button data-model="'+IR.esc(m.id)+'" class="'+(s.modelId===m.id?' on':'')+'"><img src="'+IR.img(m.img)+'" alt="" loading="lazy"><span>'+IR.esc(m.name)+'</span></button>'}).join('')+'</div>'+nav('Continue',!!s.modelId&&IR.model(s.modelId)&&IR.model(s.modelId).cat===s.cat)+'</div>';
+  } else if(s.step===2){
+   if(s.fromBag){
+    h+='<div class="bk-step"><h2>Your self-assessment</h2><p class="hint">Review the repairs and answers from your estimate bag.</p>'+s.items.map(function(it,i){var e=it.estimate||{};return '<div class="bag-item"><button class="rm" data-rmitem="'+i+'">Remove</button><div class="top"><img src="'+IR.img(it.img)+'" alt=""><div><b>'+IR.esc(it.modelName)+'</b><span style="font-size:.84rem;color:var(--sub)">'+IR.esc((it.repairs||[]).join(', '))+'</span></div></div>'+(it.assessSummary&&it.assessSummary.length?'<div class="sa-mini">'+it.assessSummary.map(function(a){return '<div><span>'+IR.esc(a[0])+'</span><b>'+IR.esc(a[1])+'</b></div>'}).join('')+(it.notes?'<div><span>Notes</span><b>'+IR.esc(it.notes)+'</b></div>':'')+(it.photo?'<img src="'+it.photo+'" alt="Damage photo" style="width:72px;height:72px;margin-top:8px;border-radius:12px;object-fit:cover">':'')+'</div>':'')+'<div class="sum-row" style="border:0;margin-top:6px"><span>Estimate</span><span>'+IR.esc(e.label||'')+'</span></div></div>'}).join('')+'<a href="../repairs/" style="font-weight:600">+ Add another device</a>'+nav('Continue',s.items.length)+'</div>';
+   } else {
+    var m=curModel();
+    h+='<div class="bk-step"><h2>What needs fixing?</h2><p class="hint">'+IR.esc(m.name)+' · tap one or more.</p><div class="rlist">'+m.repairs.map(function(r){var pr=IR.repairPrice(m,r);var on=s.sel.indexOf(r.name)>=0;return '<button class="ropt'+(on?' on':'')+'" data-r="'+IR.esc(r.name)+'"><span class="ric">'+IR.repairIcon(r.name)+'</span><span class="rt"><b>'+IR.esc(r.name)+'</b><span>'+(pr!=null?IR.money(pr):'Free quote')+'</span></span><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>'}).join('')+'</div>'+
+     '<div style="margin-top:18px"><h3 style="font-size:1.05rem;margin-bottom:8px">Quick self-assessment <span style="font-weight:400;color:var(--sub);font-size:.85rem">(optional)</span></h3>'+IR.QUESTIONS.filter(function(q){return !q.when||q.when.some(function(w){return m.repairs.some(function(r){return r.name===w})})}).map(function(q){return '<div class="sa"><h3 style="font-weight:600">'+IR.esc(q.q)+'</h3><div class="opts">'+q.opts.map(function(o){return '<button class="opt'+(s.assess[q.id]===o[0]?' on':'')+'" data-q="'+q.id+'" data-v="'+o[0]+'">'+IR.esc(o[1])+'</button>'}).join('')+'</div></div>'}).join('')+'<div class="sa"><textarea class="notes" id="bkNotes" placeholder="Notes for the technician (optional)">'+IR.esc(s.notes)+'</textarea></div></div>'+nav('Continue',s.sel.length>0)+'</div>';
+   }
+  } else if(s.step===3){
+   h+='<div class="bk-step"><h2>How will you visit?</h2><p class="hint">Walk-in service at our West Torrance shop.</p><div class="tier"><button data-mode="dropoff" class="'+(s.mode==='dropoff'?'on':'')+'"><b>Drop-off appointment</b><span>Reserve a time and leave your device with us</span></button><button data-mode="walkin" class="'+(s.mode==='walkin'?'on':'')+'"><b>Walk-in</b><span>While-you-wait service, reserve a time so we’re ready</span></button></div>'+
+    '<div class="bag-item" style="margin-top:14px"><div class="top"><span style="font-size:1.4rem">📍</span><div><b>iRepair Crack Mobile · West Torrance</b><span style="font-size:.86rem;color:var(--sub)">'+IR.esc(IR.BIZ.addr1)+', '+IR.esc(IR.BIZ.addr2)+'</span></div></div></div>'+nav('Continue',true)+'</div>';
+  } else if(s.step===4){
+   var days=[],d=new Date();d.setHours(12,0,0,0);
+   for(var i=0;i<14;i++){var x=new Date(d.getTime()+i*86400000);days.push(x)}
+   if(!s.date){var f=days.filter(function(x){return x.getDay()!==0})[0];s.date=iso(f)}
+   h+='<div class="bk-step"><h2>Pick a date &amp; time</h2><p class="hint">Mon – Sat, 10 AM – 7 PM · closed 1:30 – 3:30 PM for lunch · Sunday closed</p><div class="days">'+days.map(function(x){var k=iso(x);var closed=x.getDay()===0;return '<button class="day'+(s.date===k?' on':'')+'" data-date="'+k+'"'+(closed?' disabled':'')+'><small>'+x.toLocaleDateString('en-US',{weekday:'short'})+'</small><b>'+x.getDate()+'</b><small>'+x.toLocaleDateString('en-US',{month:'short'})+'</small></button>'}).join('')+'</div><div class="slots">'+slots().map(function(t){return '<button class="slot'+(s.time===t?' on':'')+'" data-time="'+t+'">'+t+'</button>'}).join('')+'</div>'+nav('Continue',!!s.time)+'</div>';
+  } else if(s.step===5){
+   var claim=IR.get(IR.K.promoClaim,null);
+   h+='<div class="bk-step"><h2>Your details</h2><p class="hint">We’ll use these to confirm your appointment.</p><div class="form-grid"><div class="fld"><label for="cName">Name</label><input id="cName" autocomplete="name" value="'+IR.esc(s.name)+'"></div><div class="fld"><label for="cPhone">Phone</label><input id="cPhone" type="tel" autocomplete="tel" value="'+IR.esc(s.phone)+'"></div><div class="fld full"><label for="cEmail">Email</label><input id="cEmail" type="email" autocomplete="email" value="'+IR.esc(s.email||(claim?claim.email:''))+'"></div></div>'+(claim?'<p class="promo-line">✓ '+IR.esc(claim.code)+' applied</p>':'')+nav('Confirm Appointment',true)+'</div>';
+  }
+  p.innerHTML=h;renderSummary();
+  var mq=document.getElementById('mq');if(mq)mq.addEventListener('input',function(){s.mq=this.value;var pos=this.selectionStart;render();var n=document.getElementById('mq');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}});
+ }
+ function iso(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+ function slots(){var out=[];function add(h1,m1,h2,m2){var t=h1*60+m1;while(t<=h2*60+m2){var hh=Math.floor(t/60),mm=t%60;var ap=hh>=12?'PM':'AM';var h12=hh%12||12;out.push(h12+':'+String(mm).padStart(2,'0')+' '+ap);t+=30}}add(10,0,13,0);add(15,30,18,30);return out}
+ function err(msg){var e=document.getElementById('bkErr');if(e){e.textContent=msg;e.classList.add('show')}}
+ document.getElementById('stepPanel').addEventListener('click',function(ev){
+  var t;
+  if((t=ev.target.closest('[data-cat]'))){var nc=t.getAttribute('data-cat');if(nc!==s.cat){s.modelId=null;s.sel=[];s.assess={};s.mbrand='all';s.mq=''}s.cat=nc;s.step=1;render();return}
+  if((t=ev.target.closest('[data-mbrand]'))){s.mbrand=t.getAttribute('data-mbrand');render();return}
+  if((t=ev.target.closest('[data-model]'))){var nm=t.getAttribute('data-model');if(nm!==s.modelId){s.sel=[];s.assess={}}s.modelId=nm;render();return}
+  if((t=ev.target.closest('[data-r]'))){var n=t.getAttribute('data-r');var i=s.sel.indexOf(n);if(i>=0)s.sel.splice(i,1);else s.sel.push(n);render();return}
+  if((t=ev.target.closest('[data-q]'))){var q=t.getAttribute('data-q'),v=t.getAttribute('data-v');if(s.assess[q]===v)delete s.assess[q];else s.assess[q]=v;render();return}
+  if((t=ev.target.closest('[data-rmitem]'))){s.items.splice(+t.getAttribute('data-rmitem'),1);IR.saveBag(s.items);if(!s.items.length){s.fromBag=false;s.step=0}render();return}
+  if((t=ev.target.closest('[data-mode]'))){s.mode=t.getAttribute('data-mode');render();return}
+  if((t=ev.target.closest('[data-date]'))){s.date=t.getAttribute('data-date');render();return}
+  if((t=ev.target.closest('[data-time]'))){s.time=t.getAttribute('data-time');render();return}
+  if(ev.target.closest('#backBtn')){s.step=Math.max(0,s.step-1);render();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(ev.target.closest('#nextBtn')){
+   if(s.step===2&&!s.fromBag){var m=curModel();s.assessSummary=assessSummaryFor(m);var nt=document.getElementById('bkNotes');if(nt)s.notes=nt.value}
+   if(s.step===5){confirm();return}
+   s.step++;render();window.scrollTo({top:0,behavior:'smooth'});
+  }
+ });
+ document.getElementById('stepPanel').addEventListener('input',function(ev){if(ev.target.id==='cName')s.name=ev.target.value;if(ev.target.id==='cPhone')s.phone=ev.target.value;if(ev.target.id==='cEmail')s.email=ev.target.value;if(ev.target.id==='bkNotes')s.notes=ev.target.value});
+ function confirm(){
+  s.name=(document.getElementById('cName').value||'').trim();s.phone=(document.getElementById('cPhone').value||'').trim();s.email=(document.getElementById('cEmail').value||'').trim();
+  if(!s.name)return err('Please enter your name.');
+  if(s.phone.replace(/\D/g,'').length<7)return err('Please enter a valid phone number.');
+  if(s.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email))return err('Please enter a valid email.');
+  var its=itemsForSummary().map(function(it){return {modelId:it.modelId,modelName:it.modelName,img:it.img,cat:it.cat,repairs:it.repairs,assess:it.assess||{},assessSummary:it.assessSummary||[],notes:it.notes||'',photo:it.photo||null,tier:it.tier||'premium',estimate:it.estimate}});
+  var tot=0,unk=0;its.forEach(function(it){tot+=(it.estimate&&it.estimate.total)||0;unk+=(it.estimate&&it.estimate.unknown)||0});
+  var claim=IR.get(IR.K.promoClaim,null);
+  var a={id:IR.uid('APT'),created:Date.now(),status:'New',name:s.name,phone:s.phone,email:s.email,date:s.date,time:s.time,mode:s.mode,location:'West Torrance',items:its,estTotal:tot,estUnknown:unk,promo:claim?claim.code:null,finalQuote:null,techNotes:''};
+  var arr=IR.get(IR.K.appts,[]);arr.unshift(a);IR.set(IR.K.appts,arr);
+  var cust=IR.get(IR.K.customers,[]);var key=(s.phone.replace(/\D/g,'')||s.email).toLowerCase();
+  var ex=cust.filter(function(x){return x.key===key})[0];
+  if(ex){ex.visits=(ex.visits||1)+1;ex.last=Date.now();ex.name=s.name;ex.email=s.email||ex.email}else cust.unshift({key:key,name:s.name,phone:s.phone,email:s.email,visits:1,first:Date.now(),last:Date.now(),source:'Online booking'});
+  IR.set(IR.K.customers,cust);
+  if(s.fromBag)IR.saveBag([]);
+  showConfirm(a);
+ }
+ function ics(a){
+  var tm=a.time.match(/(\d+):(\d+) (AM|PM)/);var h=+tm[1]%12+(tm[3]==='PM'?12:0);
+  var st=a.date.replace(/-/g,'')+'T'+String(h).padStart(2,'0')+tm[2]+'00';
+  var end=a.date.replace(/-/g,'')+'T'+String(h+1).padStart(2,'0')+tm[2]+'00';
+  var txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//iRepair Crack Mobile//EN','BEGIN:VEVENT','UID:'+a.id+'@irepaircrackmobile','DTSTART:'+st,'DTEND:'+end,'SUMMARY:Repair appointment at iRepair Crack Mobile','LOCATION:3451 Torrance Blvd\, Ste. #203\, Torrance\, CA 90503','DESCRIPTION:'+a.items.map(function(i){return i.modelName+': '+i.repairs.join(', ')}).join(' | '),'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(txt);
+ }
+ function showConfirm(a){
+  document.querySelector('.page-h').style.display='none';
+  var tot=a.estTotal;
+  document.getElementById('app').querySelector('.bk').outerHTML='<div class="confirm" id="confirm"><div class="ck"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>You’re booked, '+IR.esc(a.name.split(' ')[0])+'!</h1><div class="code">'+IR.esc(a.id)+'</div>'+
+   '<div class="card">'+a.items.map(function(it){return '<div class="sum-dev"><img src="'+IR.img(it.img)+'" alt=""><div><b>'+IR.esc(it.modelName)+'</b><span>'+IR.esc(it.repairs.join(', '))+'</span></div></div>'+(it.assessSummary&&it.assessSummary.length?'<div class="sa-mini">'+it.assessSummary.map(function(x){return '<div><span>'+IR.esc(x[0])+'</span><b>'+IR.esc(x[1])+'</b></div>'}).join('')+'</div>':'')}).join('')+
+   '<div class="sum-row" style="margin-top:8px"><span>When</span><span>'+fmtDate(a.date)+' · '+IR.esc(a.time)+'</span></div><div class="sum-row"><span>Where</span><span>3451 Torrance Blvd, Ste. #203, Torrance</span></div><div class="sum-row"><span>Visit</span><span>'+(a.mode==='walkin'?'Walk-in':'Drop-off appointment')+'</span></div>'+(a.promo?'<div class="sum-row"><span>Promo</span><span>'+IR.esc(a.promo)+'</span></div>':'')+
+   '<div class="sum-total"><span>Estimated</span><b>'+(tot>0?IR.money(tot)+(a.estUnknown?' + quote':''):'Free quote')+'</b></div><p style="margin:4px 0 0;color:var(--sub);font-size:.84rem">$0 due today · final price confirmed after free in-shop diagnostic</p></div>'+
+   '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px"><a class="btn btn-p" id="icsBtn" download="irepair-appointment-'+a.id+'.ics" href="'+ics(a)+'">Add to Calendar</a><a class="btn btn-s" href="tel:+14242477344">Call (424) 247-7344</a><a class="btn btn-o" href="../">Back Home</a></div></div>';
+  window.scrollTo(0,0);
+ }
+ var mid=qs.get('m');if(mid&&IR.model(mid)&&!bag.length){s.modelId=mid;s.cat=IR.model(mid).cat;s.step=2}
+ render();
+});
+})();
+</script>
+<script src="../assets/top-credit.js"></script>
+</body>
+</html>

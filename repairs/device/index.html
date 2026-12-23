@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Repair Detail · iRepair Crack Mobile</title>
+<link rel="icon" href="../../assets/img/logo-180.png">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body data-page="repairs">
+<header id="siteHeader"></header>
+<main class="wrap" id="app"><div class="page-h"><h1>Loading…</h1></div></main>
+<footer id="siteFooter"></footer>
+<script src="../../assets/core.js" data-root="../../"></script>
+<script>
+(function(){
+var id=new URLSearchParams(location.search).get('m');
+var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+IR.loadCatalog().then(function(c){
+ var m=IR.model(id)||c.models[0];
+ document.title=m.name+' Repair · iRepair Crack Mobile';
+ var st={sel:[],assess:{},tier:'premium',notes:'',photo:null};
+ var catImg=(c.categories.filter(function(k){return k.id===m.cat})[0]||{}).img;
+ var names=m.repairs.map(function(r){return r.name});
+ var app=document.getElementById('app');
+ app.innerHTML='<nav class="crumb" aria-label="Breadcrumb"><a href="../../">Home</a> › <a href="../?cat='+m.cat+'">'+IR.esc(IR.catLabel(m.cat))+'</a> › <span>'+IR.esc(m.name)+'</span></nav>'+
+ '<div class="pd"><div class="pd-media"><div class="gallery"><div class="gal-bg"></div><div class="gal-main"><img id="galMain" src="'+IR.img(m.img)+'" alt="'+IR.esc(m.name)+'"></div>'+
+ (catImg&&catImg!==m.img?'<div class="thumbs"><button class="thumb on" data-src="'+IR.img(m.img)+'" aria-label="Device photo"><img src="'+IR.img(m.img)+'" alt=""></button><button class="thumb" data-src="'+IR.img(catImg)+'" aria-label="Category photo"><img src="'+IR.img(catImg)+'" alt=""></button></div>':'')+'</div>'+
+ '<div class="pd-quick"><div><b>'+IR.esc(IR.CAT_TIME[m.cat])+'</b><span>Typical turnaround</span></div><div><b>30-day</b><span>Warranty</span></div><div><b>Free</b><span>Diagnostic</span></div></div></div>'+
+ '<div class="pd-info"><h1>'+IR.esc(m.name)+' Repair</h1><p class="sub">'+IR.esc(IR.CAT_TURN[m.cat])+'</p>'+
+ '<div class="panel"><h2>What needs fixing?</h2><p class="hint">Tap one or more repairs to bundle them.</p><div class="rlist" id="rlist"></div></div>'+
+ '<div class="panel"><h2>Self-Assessment</h2><p class="hint">A few taps help our technician prepare the right parts before you arrive.</p><div id="sa"></div>'+
+ '<div class="sa"><h3><span class="qn">✎</span>Damage photo &amp; notes <span style="font-weight:400;color:var(--sub);font-size:.85rem">(optional)</span></h3><textarea class="notes" id="notes" placeholder="Describe the damage, when it happened, anything else we should know…"></textarea><div class="upload"><label>📷 Add damage photo<input type="file" id="photo" accept="image/*"></label><span id="photoPrev"></span></div></div></div>'+
+ '<div class="estimate" id="estimate" aria-live="polite"></div>'+
+ '</div></div>'+
+ '<section class="related"><div class="sec-h"><div><h2>Related devices</h2></div></div><div class="mgrid" id="related"></div></section>';
+
+ function renderRepairs(){
+  document.getElementById('rlist').innerHTML=m.repairs.map(function(r){
+   var p=IR.repairPrice(m,r);
+   return '<button class="ropt'+(st.sel.indexOf(r.name)>=0?' on':'')+'" data-r="'+IR.esc(r.name)+'" aria-pressed="'+(st.sel.indexOf(r.name)>=0)+'"><span class="ric">'+IR.repairIcon(r.name)+'</span><span class="rt"><b>'+IR.esc(r.name)+'</b><span>'+(p!=null?IR.money(p):'Free quote')+'</span></span><span class="tick">'+CHECK+'</span></button>';
+  }).join('');
+ }
+ function questions(){return IR.QUESTIONS.filter(function(q){return !q.when||!q.when.some||q.when.some(function(w){return names.indexOf(w)>=0&&(st.sel.length===0||st.sel.indexOf(w)>=0)})})}
+ function renderSA(){
+  var p=IR.pricing();
+  var qs=questions();
+  var html=qs.map(function(q,i){return '<div class="sa"><h3><span class="qn">'+(i+1)+'</span>'+IR.esc(q.q)+'</h3><div class="opts">'+q.opts.map(function(o){return '<button class="opt'+(st.assess[q.id]===o[0]?' on':'')+'" data-q="'+q.id+'" data-v="'+o[0]+'">'+IR.esc(o[1])+'</button>'}).join('')+'</div></div>'}).join('');
+  if(p.stdEnabled){html+='<div class="sa"><h3><span class="qn">◆</span>Parts option</h3><div class="tier"><button data-tier="premium" class="'+(st.tier==='premium'?'on':'')+'"><b>Premium parts</b><span>Premium quality parts, as used in our repairs</span><span class="tag">Recommended</span></button><button data-tier="standard" class="'+(st.tier==='standard'?'on':'')+'"><b>Standard parts</b><span>Budget-friendly option</span>'+(p.standardDiscount>0?'<span class="tag">−'+p.standardDiscount+'%</span>':'')+'</button></div></div>'}
+  else{html+='<div class="sa"><h3><span class="qn">◆</span>Parts</h3><div class="opts"><span class="opt on">Premium quality parts</span></div></div>'}
+  document.getElementById('sa').innerHTML=html;
+ }
+ function assessSummary(){
+  var out=[];IR.QUESTIONS.forEach(function(q){var v=st.assess[q.id];if(!v)return;var lab='';q.opts.forEach(function(o){if(o[0]===v)lab=o[1]});out.push([q.q,lab])});return out;
+ }
+ function renderEst(){
+  var e=IR.estimate(m,st.sel,st.assess,st.tier);
+  var note=st.sel.length?(e.unknown&&!e.priced?'We’ll confirm your price after a free in-shop diagnostic.':'Final price confirmed after free in-shop diagnostic.'):'Pick a repair above to see your estimate.';
+  document.getElementById('estimate').innerHTML='<div class="est-top"><div><div class="est-label">Estimated price</div><div class="est-amt" id="estAmt">'+IR.esc(e.label)+'</div><p class="est-note">'+note+'</p></div></div>'+
+   (e.lines.length?'<ul class="est-lines">'+e.lines.map(function(l){return '<li><span>'+IR.esc(l.name)+'</span><span>'+IR.esc(l.label)+'</span></li>'}).join('')+e.discounts.map(function(d){return '<li style="color:var(--green)"><span>'+IR.esc(d)+'</span><span></span></li>'}).join('')+'</ul>':'')+
+   '<div class="est-meta"><div><b>'+IR.esc(e.turnaround)+'</b><span>Turnaround</span></div><div><b>'+IR.esc(e.warranty)+'</b><span>Warranty</span></div><div><b>$0</b><span>Due today</span></div></div>'+
+   '<div class="est-actions"><button class="btn btn-p btn-lg" id="bookNow"'+(st.sel.length?'':' disabled')+'>Book Appointment with this Assessment</button><button class="btn btn-s" id="addBag"'+(st.sel.length?'':' disabled')+'>Add to Repair Estimate Bag</button></div>'+
+   '<p class="est-note" style="margin-top:10px;text-align:center">Pay after in-person inspection at our Torrance shop.</p>';
+  var amt=document.getElementById('estAmt');amt.classList.add('bump');
+  document.getElementById('addBag').addEventListener('click',function(){saveItem();IR.toast('Added to your estimate bag');IR.openBag()});
+  document.getElementById('bookNow').addEventListener('click',function(){saveItem();location.href='../../book/?bag=1'});
+ }
+ function saveItem(){
+  var e=IR.estimate(m,st.sel,st.assess,st.tier);
+  var b=IR.bag().filter(function(x){return x.modelId!==m.id});
+  b.push({modelId:m.id,modelName:m.name,cat:m.cat,img:m.img,repairs:st.sel.slice(),assess:Object.assign({},st.assess),assessSummary:assessSummary(),notes:st.notes,photo:st.photo,tier:st.tier,estimate:e,t:Date.now()});
+  IR.saveBag(b);
+ }
+ renderRepairs();renderSA();renderEst();
+ app.addEventListener('click',function(ev){
+  var r=ev.target.closest('[data-r]');
+  if(r){var n=r.getAttribute('data-r');var i=st.sel.indexOf(n);if(i>=0)st.sel.splice(i,1);else st.sel.push(n);renderRepairs();renderSA();renderEst();return}
+  var o=ev.target.closest('[data-q]');
+  if(o){var q=o.getAttribute('data-q'),v=o.getAttribute('data-v');if(st.assess[q]===v)delete st.assess[q];else st.assess[q]=v;
+   // answers that clearly indicate a repair add it, only if the model lists that repair
+   function add(n){if(names.indexOf(n)>=0&&st.sel.indexOf(n)<0)st.sel.push(n)}
+   if(q==='back'&&(v==='back'||v==='both'))add('Back Glass');
+   if(q==='charge'&&(v==='loose'||v==='no'))add('Charging Port');
+   if(q==='water'&&v==='yes')add('Water Damage');
+   if(q==='battery'&&(v==='drains'||v==='swells'))add('Battery');
+   if(q==='touch'&&(v==='partial'||v==='no'))add('Screen');
+   if(q==='display'&&(v==='cracked'||v==='lines'||v==='blank')&&st.sel.indexOf('LCD')<0)add('Screen');
+   renderRepairs();renderSA();renderEst();return}
+  var t=ev.target.closest('[data-tier]');if(t){st.tier=t.getAttribute('data-tier');renderSA();renderEst();return}
+  var th=ev.target.closest('.thumb');if(th){document.querySelectorAll('.thumb').forEach(function(x){x.classList.remove('on')});th.classList.add('on');document.getElementById('galMain').src=th.getAttribute('data-src')}
+ });
+ document.getElementById('notes').addEventListener('input',function(){st.notes=this.value});
+ document.getElementById('photo').addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,640/Math.max(im.width,im.height));var cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);st.photo=cv.toDataURL('image/jpeg',.72);document.getElementById('photoPrev').innerHTML='<img src="'+st.photo+'" alt="Damage photo preview">'};im.src=rd.result};rd.readAsDataURL(f);
+ });
+ var rel=c.models.filter(function(x){return x.id!==m.id&&x.cat===m.cat&&(m.brand===x.brand)});
+ var idx=rel.map(function(x){return x.id}).length; 
+ var pos=c.models.indexOf(m);
+ rel=c.models.filter(function(x,i){return x.id!==m.id&&x.cat===m.cat&&x.brand===m.brand}).sort(function(a,b){return Math.abs(c.models.indexOf(a)-pos)-Math.abs(c.models.indexOf(b)-pos)}).slice(0,4);
+ document.getElementById('related').innerHTML=rel.map(function(x){return '<a class="mcard" href="?m='+encodeURIComponent(x.id)+'"><div class="im"><img src="'+IR.img(x.img)+'" alt="'+IR.esc(x.name)+'" loading="lazy"></div><b>'+IR.esc(x.name)+'</b><div class="pr">'+IR.priceLabel(x)+'</div><span class="go">Check price ›</span></a>'}).join('');
+ window.IR_DETAIL={state:st,model:m};
+});
+})();
+</script>
+<script src="../../assets/top-credit.js"></script>
+</body>
+</html>
