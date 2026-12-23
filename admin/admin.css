@@ -93,6 +93,7 @@ body.side-locked{overflow:hidden}
 .grid2>*,.card,.item,.list{min-width:0}
 .card,.item{max-width:100%}
 .tbl-wrap{max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
-td{overflow-wrap:anywhere}
+td{overflow-wrap:break-word}
+td:first-child{overflow-wrap:anywhere}/* long emails sit in the first column of the lead tables */
 th{overflow-wrap:normal;word-break:normal}
 .fld input,.fld select,.fld textarea,.row-in input,.row-in select{max-width:100%;min-width:0}
