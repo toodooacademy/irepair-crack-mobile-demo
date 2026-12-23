@@ -10,7 +10,7 @@ function signIn(){try{sessionStorage.setItem(S,'1')}catch(e){}show()}
 function show(){var on=signedIn();document.getElementById('login').hidden=on;document.getElementById('shell').hidden=!on;if(on)render()}
 document.getElementById('loginForm').addEventListener('submit',function(e){e.preventDefault();signIn()});
 document.getElementById('previewBtn').addEventListener('click',signIn);
-document.getElementById('logout').addEventListener('click',function(e){e.preventDefault();try{sessionStorage.removeItem(S)}catch(x){}document.getElementById('side').classList.remove('open');show()});
+document.getElementById('logout').addEventListener('click',function(e){e.preventDefault();try{sessionStorage.removeItem(S)}catch(x){}document.getElementById('side').classList.remove('open');show();if(window.IRPin&&IRPin.scope==='admin'){IRPin.lock();location.reload()}});
 document.getElementById('menuBtn').addEventListener('click',function(){document.getElementById('side').classList.toggle('open')});
 document.getElementById('side').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(!b)return;tab=b.getAttribute('data-tab');location.hash=tab;document.getElementById('side').classList.remove('open');render();window.scrollTo(0,0)});
 window.addEventListener('hashchange',function(){tab=(location.hash||'#overview').slice(1);render()});

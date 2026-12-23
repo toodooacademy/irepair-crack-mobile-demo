@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="assets/pin-gate.js?v=5" data-pin-scope="demo"></script>
 <title>iRepair Crack Mobile · Torrance Phone, Tablet &amp; Computer Repair</title>
 <meta name="description" content="Same-day phone, tablet, computer, console and Apple Watch repair in Torrance, CA. Check your repair price with a quick self-assessment and book online.">
 <link rel="icon" href="assets/img/logo-180.png">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=5">
 </head>
 <body data-page="home">
 <header id="siteHeader"></header>
@@ -112,7 +113,7 @@
 </section>
 </main>
 <footer id="siteFooter"></footer>
-<script src="assets/core.js?v=4" data-root=""></script>
+<script src="assets/core.js?v=5" data-root=""></script>
 <script>
 IR.loadCatalog().then(function(c){
  var counts={};c.models.forEach(function(m){counts[m.cat]=(counts[m.cat]||0)+1});
@@ -124,6 +125,6 @@ IR.loadCatalog().then(function(c){
 });
 document.getElementById('homeReviews').innerHTML=IR.REVIEWS.map(function(r){return '<div class="rev reveal"><div class="st">★★★★★</div><p>“'+IR.esc(r.t)+'”</p><b>— '+IR.esc(r.n)+'</b></div>'}).join('');
 </script>
-<script src="assets/top-credit.js"></script>
+<script src="assets/top-credit.js?v=5"></script>
 </body>
 </html>

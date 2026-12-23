@@ -189,7 +189,9 @@ function openPromo(force){
  });
  setTimeout(function(){var i=m.querySelector('#promoEmail');if(i&&window.innerWidth>760)try{i.focus({preventScroll:true})}catch(e){}},60);
 }
+function pinLocked(){return !!(window.IRPin&&document.documentElement.classList.contains('ir-locked'))}
 function initPromo(){
+ if(pinLocked()){window.addEventListener('ir:pin-unlocked',initPromo,{once:true});return}
  if(document.body.getAttribute('data-page')!=='home')return;
  var p=promo();if(!p.enabled)return;
  var re=document.createElement('button');re.id='promoRe';re.className='promo-re';re.innerHTML='🎁 '+esc(p.percent)+'% off';re.setAttribute('aria-label','Open '+p.percent+'% off offer');
@@ -332,6 +334,7 @@ function bump(kind,label){
  }catch(e){}
 }
 function trackPage(){
+ if(pinLocked()){window.addEventListener('ir:pin-unlocked',trackPage,{once:true});return}
  var pg=document.body&&document.body.getAttribute('data-page');if(!pg)return;
  try{ if(!sessionStorage.getItem('ircm_visit_session')){sessionStorage.setItem('ircm_visit_session','1');bump('visit')} }catch(e){bump('visit')}
 }
